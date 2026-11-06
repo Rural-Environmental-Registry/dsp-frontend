@@ -174,6 +174,42 @@ describe('DownloadsFilterPanel', () => {
     })
   })
 
+  it('should keep clear visible and reset every field without searching', async () => {
+    const wrapper = mount(DownloadsFilterPanel, {
+      props: {
+        themeOptions: [{ value: 'theme_alpha', label: 'Theme Alpha' }],
+      },
+    })
+    await flushPromises()
+
+    const clearButton = () =>
+      wrapper.findAll('button').find((button) => button.text().includes('Clear'))!
+
+    expect(clearButton().attributes('disabled')).toBeDefined()
+
+    await selectLevel1AndLevel2(wrapper)
+    await selectSearchableOption(wrapper, 'download-level3', 'CITY001')
+    await selectSearchableOption(wrapper, 'download-theme', 'theme_alpha')
+
+    expect(clearButton().attributes('disabled')).toBeUndefined()
+
+    await clearButton().trigger('click')
+    await flushPromises()
+
+    expect(wrapper.emitted('clear')).toBeTruthy()
+    expect(wrapper.emitted('search')).toBeFalsy()
+
+    const selectionChanges = wrapper.emitted('selection-change') ?? []
+    expect(selectionChanges.at(-1)?.[0]).toMatchObject({
+      level1: '',
+      level2: '',
+      level3: '',
+      theme: '',
+    })
+    expect(wrapper.find('#download-level2').attributes('disabled')).toBeDefined()
+    expect(clearButton().attributes('disabled')).toBeDefined()
+  })
+
   it('should render all level1 options returned by the API', async () => {
     vi.mocked(getTerritoryOptions).mockImplementation(async (level) => {
       if (level === 'level1') {

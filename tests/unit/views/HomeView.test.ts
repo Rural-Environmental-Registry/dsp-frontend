@@ -564,7 +564,10 @@ describe('HomeView', () => {
       'An area of interest cannot be selected at this zoom level',
     )
     expect(wrapper.find('.home-outcome-feedback-panel').exists()).toBe(true)
-    expect(searchFilter.text()).not.toContain('Clear')
+    const clearButton = searchFilter
+      .findAll('button')
+      .find((button) => button.text().includes('Clear'))
+    expect(clearButton?.attributes('disabled')).toBeDefined()
     expect(clearSelection).toHaveBeenCalled()
   })
 

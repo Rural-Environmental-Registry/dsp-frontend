@@ -419,9 +419,9 @@ defineExpose({
             Search
           </button>
           <button
-            v-if="showClearButton"
             type="button"
             class="br-button inverted"
+            :disabled="!showClearButton"
             @click="handleClear"
           >
             Clear

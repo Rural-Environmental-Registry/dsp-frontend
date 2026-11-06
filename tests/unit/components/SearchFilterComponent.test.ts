@@ -44,6 +44,9 @@ describe('SearchFilterComponent', () => {
 
     expect(getTerritoryOptions).toHaveBeenCalledWith('level2')
     expect(wrapper.text()).toContain('Browse registered data')
+
+    const clearButton = wrapper.findAll('button').find((button) => button.text().includes('Clear'))
+    expect(clearButton?.attributes('disabled')).toBeDefined()
   })
 
   it('should emit search with selected filters', async () => {
@@ -118,7 +121,7 @@ describe('SearchFilterComponent', () => {
     await flushPromises()
 
     const clearButton = wrapper.findAll('button').find((button) => button.text().includes('Clear'))
-    expect(clearButton).toBeTruthy()
+    expect(clearButton?.attributes('disabled')).toBeUndefined()
   })
 
   it('should apply identifier selection to form', async () => {

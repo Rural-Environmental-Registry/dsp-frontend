@@ -63,7 +63,11 @@ const searchDisabled = computed(
 )
 
 const canClearFilters = computed(
-  () => Boolean(level3Id.value) || Boolean(themeId.value),
+  () =>
+    Boolean(level1Id.value) ||
+    Boolean(level2Id.value) ||
+    Boolean(level3Id.value) ||
+    Boolean(themeId.value),
 )
 
 function currentPayload(): DownloadsFilterPayload {
@@ -136,10 +140,13 @@ function handleSearch(): void {
 }
 
 function handleClearFilters(): void {
+  level1Id.value = ''
+  level2Id.value = ''
   level3Id.value = ''
   themeId.value = ''
+  level2Options.value = []
+  level3Options.value = []
   emit('clear')
-  emit('search', currentPayload())
 }
 
 watch(level1Id, async (value) => {
@@ -179,13 +186,13 @@ watch(themeId, () => emitSelection())
 <template>
   <section class="filter-panel" aria-label="Downloads filters">
     <div class="filter-panel__inner">
-      <p v-if="loadingRoot" class="status-msg"><LoadingDotsComponent /></p>
+      <p v-if="loadingRoot || loadingChildren" class="status-msg"><LoadingDotsComponent /></p>
       <p v-else-if="loadError" class="status-msg status-msg--error">{{ loadError }}</p>
 
-      <div v-else class="filter-fields">
-        <fieldset class="step-fieldset">
-          <legend class="step-legend">{{ ui.level1Title }}</legend>
-          <div class="hierarchy-select-field">
+      <div v-if="!loadError" class="filter-fields">
+        <div class="territory-row">
+          <fieldset class="territory-field">
+            <legend class="step-legend">{{ ui.level1Title }}</legend>
             <SearchableSelectInputComponent
               id="download-level1"
               v-model="level1Id"
@@ -195,15 +202,10 @@ watch(themeId, () => emitSelection())
               :items="level1Options"
               :disabled="level1Disabled"
             />
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <fieldset class="step-fieldset">
-          <legend class="step-legend">{{ ui.level2Title }}</legend>
-          <p v-if="loadingChildren && level1Id && !level2Id" class="status-msg">
-            <LoadingDotsComponent />
-          </p>
-          <div v-else class="hierarchy-select-field">
+          <fieldset class="territory-field">
+            <legend class="step-legend">{{ ui.level2Title }}</legend>
             <SearchableSelectInputComponent
               id="download-level2"
               v-model="level2Id"
@@ -213,25 +215,23 @@ watch(themeId, () => emitSelection())
               :items="level2Options"
               :disabled="level2Disabled"
             />
-          </div>
-        </fieldset>
+          </fieldset>
 
-        <fieldset class="step-fieldset filters-block">
-          <legend class="step-legend step-legend--emphasis">{{ ui.filterByTitle }}</legend>
-          <p v-if="loadingChildren && level2Id" class="status-msg filters-block__loading">
-            <LoadingDotsComponent />
-          </p>
+          <div class="territory-field">
+            <SearchableSelectInputComponent
+              id="download-level3"
+              v-model="level3Id"
+              :label="ui.level3Label"
+              :placeholder="ui.level3Placeholder"
+              :items="level3Options"
+              :disabled="level3Disabled"
+            />
+          </div>
+        </div>
+
+        <fieldset class="filters-block">
+          <legend class="step-legend">{{ ui.filterByTitle }}</legend>
           <div class="filters-row">
-            <div class="filter-field filter-field--level3">
-              <SearchableSelectInputComponent
-                id="download-level3"
-                v-model="level3Id"
-                :label="ui.level3Label"
-                :placeholder="ui.level3Placeholder"
-                :items="level3Options"
-                :disabled="level3Disabled"
-              />
-            </div>
             <div class="filter-field filter-field--theme">
               <SearchableSelectInputComponent
                 id="download-theme"
@@ -254,9 +254,9 @@ watch(themeId, () => emitSelection())
                 {{ ui.searchButton }}
               </button>
               <button
-                v-if="canClearFilters"
                 type="button"
                 class="br-button inverted"
+                :disabled="!canClearFilters"
                 @click="handleClearFilters"
               >
                 {{ ui.clearButton }}
@@ -288,11 +288,23 @@ watch(themeId, () => emitSelection())
   padding-top: 6px;
 }
 
-.step-fieldset {
+.territory-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 24px;
+}
+
+.territory-field,
+.filters-block {
   margin: 0;
   padding: 0;
   border: 0;
   min-width: 0;
+}
+
+.territory-field {
+  flex: 1 1 0;
 }
 
 .step-legend {
@@ -303,19 +315,8 @@ watch(themeId, () => emitSelection())
   font-size: 18px;
   font-weight: 600;
   color: #333;
-}
-
-.step-legend--emphasis {
-  margin-bottom: 20px;
-}
-
-.hierarchy-select-field {
-  width: 100%;
-  max-width: 320px;
-}
-
-.filters-block__loading {
-  margin-bottom: 12px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .filters-row {
@@ -324,12 +325,6 @@ watch(themeId, () => emitSelection())
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 24px;
-}
-
-.filter-field--level3 {
-  min-width: 220px;
-  width: 30%;
-  flex: 1 1 240px;
 }
 
 .filter-field--theme {
@@ -359,11 +354,7 @@ watch(themeId, () => emitSelection())
 }
 
 @media screen and (max-width: 950px) {
-  .hierarchy-select-field {
-    max-width: none;
-  }
-
-  .filter-field--level3,
+  .territory-field,
   .filter-field--theme {
     width: 100%;
     min-width: 100%;

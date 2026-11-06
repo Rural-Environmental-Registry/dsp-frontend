@@ -48,12 +48,25 @@ const triggerTitle = computed(() => {
   return selectedItem.value?.label ?? props.modelValue
 })
 
+const filterQuery = computed(() => filterText.value.trim().toLowerCase())
+
 const filteredItems = computed(() => {
-  const query = filterText.value.trim().toLowerCase()
+  const query = filterQuery.value
   if (!query) {
     return props.items
   }
   return props.items.filter((item) => item.label.toLowerCase().includes(query))
+})
+
+const showEmptyOption = computed(() => {
+  if (!props.allowEmptySelection) {
+    return false
+  }
+  const query = filterQuery.value
+  if (!query) {
+    return true
+  }
+  return props.placeholder.toLowerCase().includes(query)
 })
 
 const accessibleName = computed(() =>
@@ -145,7 +158,7 @@ onBeforeUnmount(() => {
           @click.stop
         />
         <ul class="searchable-select__list">
-          <li v-if="allowEmptySelection">
+          <li v-if="showEmptyOption">
             <button
               type="button"
               class="searchable-select__option"
@@ -158,7 +171,9 @@ onBeforeUnmount(() => {
               {{ placeholder }}
             </button>
           </li>
-          <li v-if="!filteredItems.length" class="searchable-select__empty">No options</li>
+          <li v-if="!showEmptyOption && !filteredItems.length" class="searchable-select__empty">
+            No options
+          </li>
           <li v-for="item in filteredItems" :key="item.value">
             <button
               type="button"
