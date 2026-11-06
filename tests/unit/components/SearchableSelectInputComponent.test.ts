@@ -95,6 +95,15 @@ describe('SearchableSelectInputComponent', () => {
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([''])
   })
 
+  it('should close dropdown on Escape', async () => {
+    const wrapper = mountSearchableSelect({ id: 'territory-select' })
+
+    await wrapper.find('#territory-select').trigger('click')
+    await wrapper.find('.searchable-select__filter').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('.searchable-select__dropdown').exists()).toBe(false)
+  })
+
   it('should expose full label in title when value is selected', () => {
     const wrapper = mountSearchableSelect({
       id: 'territory-select',

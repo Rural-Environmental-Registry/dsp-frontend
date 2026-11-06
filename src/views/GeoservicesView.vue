@@ -46,7 +46,7 @@ async function loadThemes(): Promise<void> {
     }))
   } catch (error) {
     console.error(error)
-    searchError.value = 'Could not load themes. Check the API.'
+    searchError.value = 'We could not load the themes. Please try again later.'
   }
 }
 
@@ -70,7 +70,7 @@ async function onSearch(payload: DownloadsFilterPayload): Promise<void> {
   } catch (error) {
     console.error(error)
     items.value = []
-    searchError.value = 'Download search failed. Check the API.'
+    searchError.value = 'The search could not be completed. Please try again later.'
   } finally {
     searching.value = false
   }
@@ -110,7 +110,7 @@ async function onDownload(item: DownloadItemDTO, format: string): Promise<void> 
     triggerBrowserDownload(blob, fileName)
   } catch (error) {
     console.error(error)
-    searchError.value = 'Could not download the file.'
+    searchError.value = 'We could not download the file. Please try again later.'
   } finally {
     loadingButtons.value[key] = false
   }
@@ -134,11 +134,11 @@ async function onDownload(item: DownloadItemDTO, format: string): Promise<void> 
           @selection-change="onSelectionChange"
         />
 
-        <p v-if="searching" class="status-msg"><LoadingDotsComponent /></p>
-        <p v-else-if="searchError" class="status-msg status-msg--error">{{ searchError }}</p>
-        <p v-else-if="hasSearched && !items.length" class="status-msg">
-          {{ ui.noResultsMessage }}
-        </p>
+        <div class="status-msg" aria-live="polite">
+          <LoadingDotsComponent v-if="searching" />
+          <span v-else-if="searchError" class="status-msg--error" role="alert">{{ searchError }}</span>
+          <span v-else-if="hasSearched && !items.length">{{ ui.noResultsMessage }}</span>
+        </div>
 
         <DownloadsThemesTable
           v-if="items.length"
@@ -156,13 +156,13 @@ async function onDownload(item: DownloadItemDTO, format: string): Promise<void> 
 <style scoped>
 .page {
   width: 100%;
-  background: #f8f8f8;
+  background: #fff;
 }
 
 .banner-container {
   padding-top: 10px;
-  width: 94%;
-  margin-left: 3%;
+  width: 92%;
+  margin-inline: auto;
   display: flex;
   flex-direction: row;
   padding-bottom: 24px;
@@ -170,12 +170,12 @@ async function onDownload(item: DownloadItemDTO, format: string): Promise<void> 
 
 .banner-content {
   background: #fdfaef;
-  color: #42916e;
+  color: var(--dsp-green);
   flex-grow: 2;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  margin: 10px;
+  margin: 10px 0;
   min-height: 140px;
 }
 
@@ -197,14 +197,17 @@ async function onDownload(item: DownloadItemDTO, format: string): Promise<void> 
   padding-bottom: 48px;
 }
 
+/* Fixed height: showing/hiding loading or errors must not shift the table. */
 .status-msg {
-  margin: 0 0 16px;
+  min-height: 20px;
+  margin: 0 0 12px;
   font-size: 14px;
-  color: #707070;
+  line-height: 20px;
+  color: var(--dsp-text-muted);
 }
 
 .status-msg--error {
-  color: #b9382e;
+  color: var(--dsp-error);
 }
 
 @media screen and (max-width: 750px) {

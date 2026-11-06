@@ -159,8 +159,7 @@ async function loadRootOptions(): Promise<void> {
     }
   } catch (error) {
     console.error(error)
-    loadError.value =
-      'Could not load options. Check if the API is running (config/env.json).'
+    loadError.value = 'We could not load the search options. Please try again later.'
     level1Options.value = []
     level2Options.value = []
     level3Options.value = []
@@ -354,11 +353,14 @@ defineExpose({
 <template>
   <section class="filter-container">
     <div class="filter-container-margin">
-      <span class="title-checkRegistered">{{ config.title }}</span>
+      <div class="filter-header">
+        <h2 class="title-checkRegistered">{{ config.title }}</h2>
 
-      <p v-if="loadingRoot" class="status-msg"><LoadingDotsComponent /></p>
-      <p v-else-if="loadError" class="status-msg status-msg--error">{{ loadError }}</p>
-      <p v-else-if="loadingChildren" class="status-msg"><LoadingDotsComponent /></p>
+        <div class="status-msg" aria-live="polite">
+          <LoadingDotsComponent v-if="loadingRoot || loadingChildren" />
+          <span v-else-if="loadError" class="status-msg--error" role="alert">{{ loadError }}</span>
+        </div>
+      </div>
 
       <div class="filter-fields-container">
         <div
@@ -435,8 +437,8 @@ defineExpose({
 <style scoped>
 .filter-container {
   width: 100%;
-  background: #f2f2f2;
-  margin-bottom: 25px;
+  background: var(--dsp-filter-bg);
+  margin-bottom: 12px;
 }
 
 .filter-container-margin {
@@ -446,20 +448,30 @@ defineExpose({
 }
 
 .title-checkRegistered {
-  display: block;
+  margin: 0;
   font-size: 20px;
+  line-height: 1.3;
   color: #333;
   font-weight: 400;
 }
 
+.filter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+/* Fixed height: showing/hiding loading or errors must not shift the fields. */
 .status-msg {
-  margin: 12px 0 0;
+  min-height: 20px;
   font-size: 14px;
-  color: #707070;
+  line-height: 20px;
+  color: var(--dsp-text-muted);
 }
 
 .status-msg--error {
-  color: #b9382e;
+  color: var(--dsp-error);
 }
 
 .filter-fields-container {
@@ -467,7 +479,7 @@ defineExpose({
   flex-direction: row;
   gap: 24px;
   flex-wrap: wrap;
-  padding-top: 22px;
+  padding-top: 16px;
   align-items: flex-end;
 }
 
@@ -497,7 +509,6 @@ defineExpose({
   align-items: flex-end;
   gap: 16px;
   min-width: 200px;
-  padding-bottom: 2px;
 }
 
 @media screen and (max-width: 950px) {

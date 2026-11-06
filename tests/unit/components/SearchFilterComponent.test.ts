@@ -98,6 +98,29 @@ describe('SearchFilterComponent', () => {
     })
   })
 
+  it('should keep the status area rendered while level3 options load', async () => {
+    let resolveLevel3: (value: { id: string; name: string }[]) => void = () => {}
+    const wrapper = mount(SearchFilterComponent)
+    await flushPromises()
+
+    expect(wrapper.findAll('.status-msg')).toHaveLength(1)
+
+    vi.mocked(getTerritoryOptions).mockImplementationOnce(
+      () => new Promise((resolve) => (resolveLevel3 = resolve)),
+    )
+    const multiSelects = wrapper.findAllComponents(MultiSelectInputComponent)
+    await multiSelects[0].vm.$emit('update:modelValue', ['DF'])
+
+    expect(wrapper.findAll('.status-msg')).toHaveLength(1)
+    expect(wrapper.find('.status-msg [aria-label="Loading"]').exists()).toBe(true)
+
+    resolveLevel3([])
+    await flushPromises()
+
+    expect(wrapper.findAll('.status-msg')).toHaveLength(1)
+    expect(wrapper.find('.status-msg').text()).toBe('')
+  })
+
   it('should emit clear and reset form', async () => {
     const wrapper = mount(SearchFilterComponent)
     await flushPromises()

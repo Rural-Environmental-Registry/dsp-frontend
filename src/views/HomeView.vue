@@ -73,6 +73,8 @@ onMounted(async () => {
 const logoRerSrc = `${import.meta.env.BASE_URL}images/Logo-RER.png`
 const AOI_HIGHLIGHT_DARKEN_BORDER = 0.75
 const AOI_HIGHLIGHT_DARKEN_FILL = 0.6
+const SEARCH_ERROR = 'The search could not be completed. Please try again later.'
+const AOI_MAP_ERROR = 'We could not show this area on the map. Please try again later.'
 
 const searching = ref(false)
 const searchError = ref('')
@@ -253,13 +255,13 @@ async function highlightAoiOnMap(
 
   const aoiLayer = findAoiLayer(mapRef.value?.layers ?? null)
   if (!aoiLayer?.baseUrl) {
-    searchError.value = 'AOI map layer is not configured.'
+    searchError.value = AOI_MAP_ERROR
     return
   }
 
   const geojson = await fetchAoiGeometryById(id, wmsBaseUrlToWfs(aoiLayer.baseUrl))
   if (!geojson) {
-    searchError.value = 'Could not load AOI geometry from GeoServer.'
+    searchError.value = AOI_MAP_ERROR
     return
   }
 
@@ -379,7 +381,7 @@ const onSearch = async (payload: SearchFilterPayload) => {
         await highlightAoiOnMap(detail)
       } catch (error) {
         console.error(error)
-        searchError.value = 'Could not load AOI geometry from GeoServer.'
+        searchError.value = AOI_MAP_ERROR
       }
       return
     }
@@ -396,11 +398,11 @@ const onSearch = async (payload: SearchFilterPayload) => {
       await zoomToTerritory(level2Ids, level3Ids)
     } catch (error) {
       console.error(error)
-      searchError.value = 'Could not load territory boundary box.'
+      searchError.value = 'We could not zoom the map to the selected area.'
     }
   } catch (error) {
     console.error(error)
-    searchError.value = 'Search failed. Check the API (config/env.json).'
+    searchError.value = SEARCH_ERROR
   } finally {
     searching.value = false
   }
@@ -440,7 +442,7 @@ const onAoiClick = async (coords: { lat: number; lng: number }) => {
     await highlightAoiOnMap(pendingDetail.value, coords)
   } catch (error) {
     console.error(error)
-    searchError.value = 'Map click search failed. Check the API (config/env.json).'
+    searchError.value = SEARCH_ERROR
   } finally {
     searching.value = false
   }
@@ -484,7 +486,7 @@ const onSelectAoi = async (id: string) => {
     await highlightAoiOnMap(next)
   } catch (error) {
     console.error(error)
-    searchError.value = 'Search failed. Check the API (config/env.json).'
+    searchError.value = SEARCH_ERROR
   } finally {
     searching.value = false
   }
@@ -581,8 +583,10 @@ onMounted(async () => {
           @clear="onClear"
         />
 
-        <p v-if="searching" class="status-msg"><LoadingDotsComponent /></p>
-        <p v-else-if="searchError" class="status-msg status-msg--error">{{ searchError }}</p>
+        <div class="status-msg" aria-live="polite">
+          <LoadingDotsComponent v-if="searching" />
+          <span v-else-if="searchError" class="status-msg--error" role="alert">{{ searchError }}</span>
+        </div>
 
         <HomeOutcomeFeedbackComponent
           v-if="homeOutcomeFeedback === 'identifier-not-found' && !searching"
@@ -625,7 +629,7 @@ onMounted(async () => {
         />
         <div v-else class="dsp-map-placeholder" aria-hidden="true" />
 
-        <p v-if="featuresDownloadError" class="features-download-error">
+        <p v-if="featuresDownloadError" class="features-download-error" role="alert">
           {{ featuresDownloadError }}
         </p>
 
@@ -694,7 +698,7 @@ onMounted(async () => {
 }
 
 .br-map {
-  background: #f9f2d2;
+  background: var(--dsp-cream);
   height: 220px;
   display: flex;
   align-items: center;
@@ -717,8 +721,8 @@ onMounted(async () => {
   background-size: contain;
   background-repeat: no-repeat;
   background-position: right center;
-  background-color: #f9f2d2;
-  color: #42916e;
+  background-color: var(--dsp-cream);
+  color: var(--dsp-green);
   display: flex;
   flex-grow: 2;
   flex-direction: column;
@@ -751,7 +755,7 @@ onMounted(async () => {
 
 .features-download-error {
   margin: 0 0 12px;
-  color: #b9382e;
+  color: var(--dsp-error);
   font-size: 14px;
 }
 
@@ -763,14 +767,17 @@ onMounted(async () => {
   background: #f5f5f5;
 }
 
+/* Fixed height: showing/hiding loading or errors must not shift the map. */
 .status-msg {
-  margin: 0 0 16px;
+  min-height: 20px;
+  margin: 0 0 12px;
   font-size: 14px;
-  color: #707070;
+  line-height: 20px;
+  color: var(--dsp-text-muted);
 }
 
 .status-msg--error {
-  color: #b9382e;
+  color: var(--dsp-error);
 }
 
 .data-cards-section {

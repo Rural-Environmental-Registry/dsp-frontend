@@ -34,7 +34,7 @@ const selectedValue = computed({
 
 <template>
   <div class="flex flex-col w-full">
-    <label v-if="!hideLabel" class="mb-1 text-sm text-gray-500" :for="id">{{ label }}</label>
+    <label v-if="!hideLabel" class="mb-1 text-sm text-gray-600" :for="id">{{ label }}</label>
     <div class="relative">
       <span
         v-if="$slots.icon"
@@ -47,7 +47,7 @@ const selectedValue = computed({
         v-model="selectedValue"
         :aria-label="hideLabel ? label || placeholder : undefined"
         :disabled="disabled"
-        class="h-10 w-full rounded border border-gray-600/80 bg-white px-3 text-sm outline-none focus:border-[#42916e] focus:ring-1 focus:ring-[#42916e] disabled:cursor-not-allowed disabled:bg-gray-100"
+        class="h-10 w-full rounded border border-gray-600/80 bg-white px-3 text-sm outline-none focus-visible:border-[color:var(--dsp-green)] focus-visible:ring-1 focus-visible:ring-[color:var(--dsp-green)] disabled:cursor-not-allowed disabled:bg-gray-100"
         :class="{ 'pl-9': $slots.icon }"
       >
         <option :disabled="!allowEmptySelection" value="">{{ placeholder }}</option>
