@@ -35,9 +35,6 @@ export interface ScreenFilterConfig {
   hierarchyKeys: HierarchyLevelKey[]
   identifier?: ScreenFieldConfig | null
   theme?: ScreenFieldConfig | null
-  level1SectionTitle?: string | null
-  level2SectionTitle?: string | null
-  filterByTitle?: string | null
 }
 
 export interface HomeScreenConfig extends ScreenFilterConfig {

@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
 import type { SelectOption } from '@/config/searchHierarchy'
+import { useDropdown } from '@/composables/useDropdown'
 
 const props = withDefaults(
   defineProps<{
@@ -26,9 +27,17 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
 }>()
 
-const open = ref(false)
-const filterText = ref('')
-const rootRef = ref<HTMLElement | null>(null)
+const {
+  open,
+  filterText,
+  rootRef,
+  triggerRef,
+  close: closeDropdown,
+  toggle: toggleOpen,
+  onEscape,
+} = useDropdown(() => props.disabled)
+
+const listboxId = computed(() => (props.id ? `${props.id}-listbox` : undefined))
 
 const selectedItem = computed(() =>
   props.items.find((item) => item.value === props.modelValue),
@@ -48,32 +57,30 @@ const triggerTitle = computed(() => {
   return selectedItem.value?.label ?? props.modelValue
 })
 
+const filterQuery = computed(() => filterText.value.trim().toLowerCase())
+
 const filteredItems = computed(() => {
-  const query = filterText.value.trim().toLowerCase()
+  const query = filterQuery.value
   if (!query) {
     return props.items
   }
   return props.items.filter((item) => item.label.toLowerCase().includes(query))
 })
 
+const showEmptyOption = computed(() => {
+  if (!props.allowEmptySelection) {
+    return false
+  }
+  const query = filterQuery.value
+  if (!query) {
+    return true
+  }
+  return props.placeholder.toLowerCase().includes(query)
+})
+
 const accessibleName = computed(() =>
   props.hideLabel ? props.label || props.placeholder : props.label,
 )
-
-function toggleOpen(): void {
-  if (props.disabled) {
-    return
-  }
-  open.value = !open.value
-  if (open.value) {
-    filterText.value = ''
-  }
-}
-
-function closeDropdown(): void {
-  open.value = false
-  filterText.value = ''
-}
 
 function selectValue(value: string): void {
   if (props.disabled) {
@@ -82,46 +89,23 @@ function selectValue(value: string): void {
   emit('update:modelValue', value)
   closeDropdown()
 }
-
-function onDocumentClick(event: MouseEvent): void {
-  const target = event.target as Node | null
-  if (!rootRef.value || !target || rootRef.value.contains(target)) {
-    return
-  }
-  closeDropdown()
-}
-
-watch(
-  () => props.disabled,
-  (isDisabled) => {
-    if (isDisabled) {
-      closeDropdown()
-    }
-  },
-)
-
-onMounted(() => {
-  document.addEventListener('click', onDocumentClick)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-})
 </script>
 
 <template>
-  <div ref="rootRef" class="flex flex-col w-full">
-    <label v-if="!hideLabel" class="mb-1 text-sm text-gray-500" :for="id">{{ label }}</label>
+  <div ref="rootRef" class="flex flex-col w-full" @keydown.esc="onEscape">
+    <label v-if="!hideLabel" class="mb-1 text-sm text-gray-600" :for="id">{{ label }}</label>
 
     <div class="relative">
       <button
         :id="id"
+        ref="triggerRef"
         type="button"
         class="searchable-select__trigger"
         :class="{ 'searchable-select__trigger--disabled': disabled }"
         :disabled="disabled"
         :aria-expanded="open"
         aria-haspopup="listbox"
+        :aria-controls="open ? listboxId : undefined"
         :aria-label="hideLabel ? accessibleName : undefined"
         :title="triggerTitle"
         @click="toggleOpen"
@@ -135,17 +119,18 @@ onBeforeUnmount(() => {
         <span class="searchable-select__arrow" aria-hidden="true"></span>
       </button>
 
-      <div v-if="open" class="searchable-select__dropdown" role="listbox" :aria-label="accessibleName">
+      <div v-if="open" class="searchable-select__dropdown">
         <input
           v-model="filterText"
           type="search"
           class="searchable-select__filter"
           :placeholder="placeholder"
+          :aria-label="`Filter ${accessibleName}`"
           :disabled="disabled"
           @click.stop
         />
-        <ul class="searchable-select__list">
-          <li v-if="allowEmptySelection">
+        <ul :id="listboxId" class="searchable-select__list" role="listbox" :aria-label="accessibleName">
+          <li v-if="showEmptyOption" role="none">
             <button
               type="button"
               class="searchable-select__option"
@@ -158,8 +143,10 @@ onBeforeUnmount(() => {
               {{ placeholder }}
             </button>
           </li>
-          <li v-if="!filteredItems.length" class="searchable-select__empty">No options</li>
-          <li v-for="item in filteredItems" :key="item.value">
+          <li v-if="!showEmptyOption && !filteredItems.length" role="none" class="searchable-select__empty">
+            No options
+          </li>
+          <li v-for="item in filteredItems" :key="item.value" role="none">
             <button
               type="button"
               class="searchable-select__option"
@@ -196,8 +183,8 @@ onBeforeUnmount(() => {
 }
 
 .searchable-select__trigger:focus-visible {
-  border-color: #42916e;
-  box-shadow: 0 0 0 1px #42916e;
+  border-color: var(--dsp-green);
+  box-shadow: 0 0 0 1px var(--dsp-green);
 }
 
 .searchable-select__trigger--disabled {
@@ -247,6 +234,10 @@ onBeforeUnmount(() => {
   padding: 0.5rem 0.75rem;
   font-size: 0.875rem;
   outline: none;
+}
+
+.searchable-select__filter:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--dsp-green);
 }
 
 .searchable-select__list {

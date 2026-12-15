@@ -52,6 +52,36 @@ describe('SearchableSelectInputComponent', () => {
     ])
   })
 
+  it('should filter the empty option with the same query as the other items', async () => {
+    const wrapper = mountSearchableSelect({
+      id: 'theme-select',
+      placeholder: 'All themes',
+      allowEmptySelection: true,
+      items: [
+        { value: 'area_of_interest', label: 'Area of interest' },
+        { value: 'safety_buffer', label: 'Safety buffer zone' },
+      ],
+    })
+
+    await wrapper.find('#theme-select').trigger('click')
+    await wrapper.find('.searchable-select__filter').setValue('all themes')
+
+    expect(wrapper.findAll('[data-value]').map((node) => node.attributes('data-value'))).toEqual([
+      '',
+    ])
+    expect(wrapper.text()).not.toContain('No options')
+
+    await wrapper.find('.searchable-select__filter').setValue('safety')
+
+    expect(wrapper.find('[data-value=""]').exists()).toBe(false)
+    expect(wrapper.find('[data-value="safety_buffer"]').exists()).toBe(true)
+
+    await wrapper.find('.searchable-select__filter').setValue('missing')
+
+    expect(wrapper.findAll('[data-value]')).toHaveLength(0)
+    expect(wrapper.text()).toContain('No options')
+  })
+
   it('should allow clearing selection when allowEmptySelection is enabled', async () => {
     const wrapper = mountSearchableSelect({
       id: 'theme-select',
@@ -63,6 +93,15 @@ describe('SearchableSelectInputComponent', () => {
     await wrapper.find('[data-value=""]').trigger('click')
 
     expect(wrapper.emitted('update:modelValue')?.[0]).toEqual([''])
+  })
+
+  it('should close dropdown on Escape', async () => {
+    const wrapper = mountSearchableSelect({ id: 'territory-select' })
+
+    await wrapper.find('#territory-select').trigger('click')
+    await wrapper.find('.searchable-select__filter').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('.searchable-select__dropdown').exists()).toBe(false)
   })
 
   it('should expose full label in title when value is selected', () => {
