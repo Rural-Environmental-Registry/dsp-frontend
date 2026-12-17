@@ -16,43 +16,9 @@ export interface KpiItem {
   optionalLabel?: string
   optionalValue?: number
   accentColor: string
+  /** Primary (area of interest) card: show counts and hectares without decimal places. */
+  formatAsInteger?: boolean
 }
-
-/** Mock values used when the totalizers API does not respond. */
-export const mockTotalizerValues: TotalizerDTO[] = [
-  {
-    code: PRIMARY_KPI_CODE,
-    name: 'Registered properties',
-    value: 128450,
-    unitOfMeasurement: 'un.',
-    subItemName: 'ha',
-    subItemValue: 2456789,
-  },
-  {
-    code: 'THEME_1',
-    name: 'Theme 1',
-    value: 820100,
-    unitOfMeasurement: 'ha',
-  },
-  {
-    code: 'THEME_2',
-    name: 'Theme 2',
-    value: 310400,
-    unitOfMeasurement: 'ha',
-  },
-  {
-    code: 'THEME_3',
-    name: 'Theme 3',
-    value: 1102300,
-    unitOfMeasurement: 'ha',
-  },
-  {
-    code: 'THEME_4',
-    name: 'Theme 4',
-    value: 990200,
-    unitOfMeasurement: 'ha',
-  },
-]
 
 /**
  * Builds dashboard cards from config (labels/units) + totalizer values.
@@ -64,6 +30,7 @@ export function resolveHomeKpis(
   kpiConfig: HomeKpisConfig = FALLBACK_INSTALLATION_CONFIG.kpis,
 ): KpiItem[] {
   const maxCards = clampMaxCards(kpiConfig.maxCards)
+  const primaryCode = kpiConfig.primaryCode || PRIMARY_KPI_CODE
   const orderedCards = orderKpiCards(kpiConfig)
 
   if (!orderedCards.length) {
@@ -76,7 +43,9 @@ export function resolveHomeKpis(
       .map((item) => [item.code as string, item]),
   )
 
-  return orderedCards.slice(0, maxCards).map((card) => toKpiItem(card, valuesByCode.get(card.code)))
+  return orderedCards
+    .slice(0, maxCards)
+    .map((card) => toKpiItem(card, valuesByCode.get(card.code), primaryCode))
 }
 
 function clampMaxCards(maxCards: number): number {
@@ -102,7 +71,11 @@ function orderKpiCards(kpiConfig: HomeKpisConfig): KpiCardConfig[] {
   return [primary, ...others]
 }
 
-function toKpiItem(card: KpiCardConfig, totalizer?: TotalizerDTO): KpiItem {
+function toKpiItem(
+  card: KpiCardConfig,
+  totalizer?: TotalizerDTO,
+  primaryCode: string = PRIMARY_KPI_CODE,
+): KpiItem {
   const optionalValue = resolveOptionalValue(totalizer)
 
   return {
@@ -116,6 +89,7 @@ function toKpiItem(card: KpiCardConfig, totalizer?: TotalizerDTO): KpiItem {
         : (card.optionalLabel ?? totalizer?.subItemName ?? undefined) || undefined,
     optionalValue,
     accentColor: card.accentColor,
+    formatAsInteger: card.code === primaryCode,
   }
 }
 
@@ -129,6 +103,3 @@ function resolveOptionalValue(totalizer?: TotalizerDTO): number | undefined {
   }
   return Number(raw)
 }
-
-/** @deprecated Use resolveHomeKpis(mockTotalizerValues) — kept for import compatibility. */
-export const mockHomeKpis = resolveHomeKpis(mockTotalizerValues)
