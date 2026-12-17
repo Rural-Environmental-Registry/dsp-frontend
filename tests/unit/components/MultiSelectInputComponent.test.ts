@@ -80,10 +80,23 @@ describe('MultiSelectInputComponent', () => {
 
   it('should show single-item summary and multi-select summary', async () => {
     const single = mountMultiSelect({ modelValue: ['DF'] })
-    expect(single.find('.multi-select__toggle').attributes('aria-label')).toBe('Distrito Federal')
+    expect(single.find('.multi-select__toggle').attributes('aria-label')).toBe(
+      'Estado: Distrito Federal',
+    )
 
     const multiple = mountMultiSelect({ modelValue: ['DF', 'GO'] })
-    expect(multiple.find('.multi-select__toggle').attributes('aria-label')).toBe('2 selected')
+    expect(multiple.find('.multi-select__toggle').attributes('aria-label')).toBe(
+      'Estado: 2 selected',
+    )
+  })
+
+  it('should close dropdown on Escape', async () => {
+    const wrapper = mountMultiSelect()
+
+    await wrapper.find('.multi-select__trigger').trigger('click')
+    await wrapper.find('.multi-select__filter').trigger('keydown', { key: 'Escape' })
+
+    expect(wrapper.find('.multi-select__dropdown').exists()).toBe(false)
   })
 
   it('should fallback to raw value label for unknown selections', () => {
