@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 import type { SelectOption } from '@/config/searchHierarchy'
+import { useDropdown } from '@/composables/useDropdown'
 
 const props = withDefaults(
   defineProps<{
@@ -22,16 +23,23 @@ const emit = defineEmits<{
   'update:modelValue': [value: string[]]
 }>()
 
-const open = ref(false)
-const filterText = ref('')
-const rootRef = ref<HTMLElement | null>(null)
+const {
+  open,
+  filterText,
+  rootRef,
+  triggerRef,
+  toggle: toggleOpen,
+  onEscape,
+} = useDropdown(() => props.disabled)
+
+const dropdownId = computed(() => (props.id ? `${props.id}-options` : undefined))
 
 const selectedValues = computed(() => props.modelValue ?? [])
 
 const selectedItems = computed(() =>
-  selectedValues.value
-    .map((value) => props.items.find((item) => item.value === value) ?? { value, label: value })
-    .filter(Boolean),
+  selectedValues.value.map(
+    (value) => props.items.find((item) => item.value === value) ?? { value, label: value },
+  ),
 )
 
 const filteredItems = computed(() => {
@@ -51,16 +59,6 @@ const summaryLabel = computed(() => {
   }
   return `${selectedValues.value.length} selected`
 })
-
-function toggleOpen(): void {
-  if (props.disabled) {
-    return
-  }
-  open.value = !open.value
-  if (open.value) {
-    filterText.value = ''
-  }
-}
 
 function isSelected(value: string): boolean {
   return selectedValues.value.includes(value)
@@ -90,26 +88,11 @@ function removeValue(value: string): void {
   )
 }
 
-function onDocumentClick(event: MouseEvent): void {
-  const target = event.target as Node | null
-  if (!rootRef.value || !target || rootRef.value.contains(target)) {
-    return
-  }
-  open.value = false
-}
-
-onMounted(() => {
-  document.addEventListener('click', onDocumentClick)
-})
-
-onBeforeUnmount(() => {
-  document.removeEventListener('click', onDocumentClick)
-})
 </script>
 
 <template>
-  <div ref="rootRef" class="flex flex-col w-full">
-    <label class="mb-1 text-sm text-gray-500" :for="id">{{ label }}</label>
+  <div ref="rootRef" class="flex flex-col w-full" @keydown.esc="onEscape">
+    <label class="mb-1 text-sm text-gray-600" :for="id">{{ label }}</label>
 
     <div class="relative">
       <div
@@ -137,22 +120,25 @@ onBeforeUnmount(() => {
 
         <button
           :id="id"
+          ref="triggerRef"
           type="button"
           class="multi-select__toggle"
           :disabled="disabled"
           :aria-expanded="open"
-          :aria-label="summaryLabel"
+          :aria-controls="open ? dropdownId : undefined"
+          :aria-label="`${label}: ${summaryLabel}`"
         >
           <span class="multi-select__arrow" aria-hidden="true"></span>
         </button>
       </div>
 
-      <div v-if="open" class="multi-select__dropdown">
+      <div v-if="open" :id="dropdownId" class="multi-select__dropdown">
         <input
           v-model="filterText"
           type="search"
           class="multi-select__filter"
           :placeholder="placeholder"
+          :aria-label="`Filter ${label}`"
           :disabled="disabled"
         />
         <ul class="multi-select__list">
@@ -190,9 +176,9 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
-.multi-select__trigger:focus-within {
-  border-color: #42916e;
-  box-shadow: 0 0 0 1px #42916e;
+.multi-select__trigger:has(:focus-visible) {
+  border-color: var(--dsp-green);
+  box-shadow: 0 0 0 1px var(--dsp-green);
 }
 
 .multi-select__trigger--disabled {
@@ -250,6 +236,10 @@ onBeforeUnmount(() => {
   outline: none;
 }
 
+.multi-select__filter:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--dsp-green);
+}
+
 .multi-select__list {
   list-style: none;
   margin: 0;
@@ -265,6 +255,10 @@ onBeforeUnmount(() => {
   padding: 0.4rem 0.75rem;
   font-size: 0.875rem;
   cursor: pointer;
+}
+
+.multi-select__option input {
+  accent-color: var(--dsp-green-strong);
 }
 
 .multi-select__option:hover {
@@ -289,11 +283,13 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
-  border: 1px solid #d1d5db;
+  /* 24px: minimum target size for the remove action (WCAG 2.5.8). */
+  min-height: 24px;
+  border: 1px solid #6b7280;
   border-radius: 9999px;
   background: #fff;
-  padding: 0.15rem 0.55rem;
-  font-size: 0.75rem;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8125rem;
   color: #374151;
 }
 

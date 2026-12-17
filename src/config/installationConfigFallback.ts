@@ -40,9 +40,6 @@ export const FALLBACK_INSTALLATION_CONFIG: InstallationConfig = {
         label: 'Theme',
         placeholder: 'All themes',
       },
-      level1SectionTitle: 'Select the level 1 you want to access for Downloads',
-      level2SectionTitle: 'Options for the selected level 1',
-      filterByTitle: 'Filter by:',
     },
   },
   kpis: {

@@ -8,22 +8,17 @@ import type { InstallationConfig } from '@/types/installationConfig'
 
 describe('downloadsUi', () => {
   describe('resolveDownloadsUiConfig', () => {
-    it('should use configured section titles when provided', () => {
+    it('should use the downloads title and hierarchy labels', () => {
       const config = resolveDownloadsUiConfig(FALLBACK_INSTALLATION_CONFIG)
 
       expect(config.formTitle).toBe('Download public data')
       expect(config.level1Label).toBe('Level 1')
       expect(config.level2Label).toBe('Level 2')
-      expect(config.level1Title).toBe(
-        'Select the level 1 you want to access for Downloads',
-      )
-      expect(config.level2Title).toBe('Options for the selected level 1')
-      expect(config.filterByTitle).toBe('Filter by:')
       expect(config.themeLabel).toBe('Theme')
       expect(config.themePlaceholder).toBe('All themes')
     })
 
-    it('should build section titles from hierarchy labels when titles are missing', () => {
+    it('should follow configured hierarchy labels and placeholders', () => {
       const installation: InstallationConfig = {
         ...FALLBACK_INSTALLATION_CONFIG,
         hierarchy: [
@@ -31,24 +26,13 @@ describe('downloadsUi', () => {
           { key: 'level2', label: 'Region', placeholder: 'Select region', order: 2 },
           { key: 'level3', label: 'District', placeholder: 'Select district', order: 3 },
         ],
-        screens: {
-          ...FALLBACK_INSTALLATION_CONFIG.screens,
-          downloads: {
-            ...FALLBACK_INSTALLATION_CONFIG.screens.downloads,
-            level1SectionTitle: null,
-            level2SectionTitle: undefined,
-            filterByTitle: null,
-          },
-        },
       }
 
       const config = resolveDownloadsUiConfig(installation)
 
-      expect(config.level1Title).toBe(
-        'Select the Country you want to access for Downloads',
-      )
-      expect(config.level2Title).toBe('Options for the selected Country')
-      expect(config.filterByTitle).toBe('Filter by:')
+      expect(config.level1Label).toBe('Country')
+      expect(config.level2Label).toBe('Region')
+      expect(config.level2Placeholder).toBe('Select region')
       expect(config.level3Label).toBe('District')
       expect(config.level3Placeholder).toBe('Select district')
     })

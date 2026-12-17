@@ -17,7 +17,7 @@
     "@fortawesome/free-solid-svg-icons": "^6.7.2",
     "@fortawesome/vue-fontawesome": "^3.0.8",
     "@govbr-ds/core": "^3.6.1",
-    "@rural-environmental-registry/map_component": "^1.2.0",
+    "@rural-environmental-registry/map_component": "^2.0.8",
     "@turf/simplify": "^7.2.0",
     "dompurify": "^3.4.14",
     "marked": "^18.0.10",

@@ -63,7 +63,11 @@ const searchDisabled = computed(
 )
 
 const canClearFilters = computed(
-  () => Boolean(level3Id.value) || Boolean(themeId.value),
+  () =>
+    Boolean(level1Id.value) ||
+    Boolean(level2Id.value) ||
+    Boolean(level3Id.value) ||
+    Boolean(themeId.value),
 )
 
 function currentPayload(): DownloadsFilterPayload {
@@ -97,7 +101,7 @@ async function loadLevel1(): Promise<void> {
     level1Options.value = territoryOptionsToSelectOptions(options)
   } catch (error) {
     console.error(error)
-    loadError.value = 'Could not load level 1. Check if the API is running.'
+    loadError.value = 'We could not load the search options.'
     level1Options.value = []
   } finally {
     loadingRoot.value = false
@@ -136,10 +140,13 @@ function handleSearch(): void {
 }
 
 function handleClearFilters(): void {
+  level1Id.value = ''
+  level2Id.value = ''
   level3Id.value = ''
   themeId.value = ''
+  level2Options.value = []
+  level3Options.value = []
   emit('clear')
-  emit('search', currentPayload())
 }
 
 watch(level1Id, async (value) => {
@@ -177,93 +184,90 @@ watch(themeId, () => emitSelection())
 </script>
 
 <template>
-  <section class="filter-panel" aria-label="Downloads filters">
+  <section class="filter-panel" aria-labelledby="downloads-filter-title">
     <div class="filter-panel__inner">
-      <p v-if="loadingRoot" class="status-msg"><LoadingDotsComponent /></p>
-      <p v-else-if="loadError" class="status-msg status-msg--error">{{ loadError }}</p>
+      <div class="filter-header">
+        <h2 id="downloads-filter-title" class="filter-title">{{ ui.formTitle }}</h2>
 
-      <div v-else class="filter-fields">
-        <fieldset class="step-fieldset">
-          <legend class="step-legend">{{ ui.level1Title }}</legend>
-          <div class="hierarchy-select-field">
+        <div class="status-msg" aria-live="polite">
+          <LoadingDotsComponent v-if="loadingRoot || loadingChildren" />
+          <template v-else-if="loadError">
+            <span class="status-msg--error" role="alert">{{ loadError }}</span>
+            <button type="button" class="br-button secondary small retry-button" @click="loadLevel1">
+              Try again
+            </button>
+          </template>
+        </div>
+      </div>
+
+      <div v-if="!loadError" class="filter-fields">
+        <div class="territory-row">
+          <div class="territory-field">
             <SearchableSelectInputComponent
               id="download-level1"
               v-model="level1Id"
-              hide-label
-              :label="ui.level1Placeholder"
+              :label="ui.level1Label"
               :placeholder="ui.level1Placeholder"
               :items="level1Options"
               :disabled="level1Disabled"
             />
           </div>
-        </fieldset>
 
-        <fieldset class="step-fieldset">
-          <legend class="step-legend">{{ ui.level2Title }}</legend>
-          <p v-if="loadingChildren && level1Id && !level2Id" class="status-msg">
-            <LoadingDotsComponent />
-          </p>
-          <div v-else class="hierarchy-select-field">
+          <div class="territory-field">
             <SearchableSelectInputComponent
               id="download-level2"
               v-model="level2Id"
-              hide-label
-              :label="ui.level2Placeholder"
+              :label="ui.level2Label"
               :placeholder="ui.level2Placeholder"
               :items="level2Options"
               :disabled="level2Disabled"
             />
           </div>
-        </fieldset>
 
-        <fieldset class="step-fieldset filters-block">
-          <legend class="step-legend step-legend--emphasis">{{ ui.filterByTitle }}</legend>
-          <p v-if="loadingChildren && level2Id" class="status-msg filters-block__loading">
-            <LoadingDotsComponent />
-          </p>
-          <div class="filters-row">
-            <div class="filter-field filter-field--level3">
-              <SearchableSelectInputComponent
-                id="download-level3"
-                v-model="level3Id"
-                :label="ui.level3Label"
-                :placeholder="ui.level3Placeholder"
-                :items="level3Options"
-                :disabled="level3Disabled"
-              />
-            </div>
-            <div class="filter-field filter-field--theme">
-              <SearchableSelectInputComponent
-                id="download-theme"
-                v-model="themeId"
-                :label="ui.themeLabel"
-                :placeholder="ui.themePlaceholder"
-                :items="themeOptions"
-                allow-empty-selection
-                :disabled="themeDisabled"
-              />
-            </div>
-            <div class="filter-actions">
-              <button
-                type="button"
-                class="br-button primary"
-                :disabled="searchDisabled"
-                @click="handleSearch"
-              >
-                <FontAwesomeIcon :icon="faSearch" class="mr-2" />
-                {{ ui.searchButton }}
-              </button>
-              <button
-                v-if="canClearFilters"
-                type="button"
-                class="br-button inverted"
-                @click="handleClearFilters"
-              >
-                {{ ui.clearButton }}
-              </button>
-            </div>
+          <div class="territory-field">
+            <SearchableSelectInputComponent
+              id="download-level3"
+              v-model="level3Id"
+              :label="ui.level3Label"
+              :placeholder="ui.level3Placeholder"
+              :items="level3Options"
+              :disabled="level3Disabled"
+            />
           </div>
-        </fieldset>
+        </div>
+
+        <div class="filters-row">
+          <div class="filter-field filter-field--theme">
+            <SearchableSelectInputComponent
+              id="download-theme"
+              v-model="themeId"
+              :label="ui.themeLabel"
+              :placeholder="ui.themePlaceholder"
+              :items="themeOptions"
+              allow-empty-selection
+              :disabled="themeDisabled"
+            />
+          </div>
+          <div class="filter-actions">
+            <button
+              type="button"
+              class="br-button primary"
+              :disabled="searchDisabled"
+              @click="handleSearch"
+            >
+              <FontAwesomeIcon :icon="faSearch" class="mr-2" />
+              {{ ui.searchButton }}
+            </button>
+            <button
+              type="button"
+              class="br-button inverted"
+              :disabled="!canClearFilters"
+              @click="handleClearFilters"
+            >
+              {{ ui.clearButton }}
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -273,7 +277,7 @@ watch(themeId, () => emitSelection())
 .filter-panel {
   width: 100%;
   background: var(--dsp-filter-bg);
-  margin-bottom: 25px;
+  margin-bottom: 12px;
 }
 
 .filter-panel__inner {
@@ -281,62 +285,39 @@ watch(themeId, () => emitSelection())
   padding-block: 16px;
 }
 
-.filter-fields {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-  padding-top: 6px;
-}
-
-.step-fieldset {
+.filter-title {
   margin: 0;
-  padding: 0;
-  border: 0;
-  min-width: 0;
-}
-
-.step-legend {
-  display: block;
-  width: 100%;
-  margin: 0 0 12px;
-  padding: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1.3;
   color: #333;
 }
 
-.step-legend--emphasis {
-  margin-bottom: 20px;
+.filter-fields {
+  --field-gap: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--field-gap);
+  padding-top: 16px;
 }
 
-.hierarchy-select-field {
-  width: 100%;
-  max-width: 320px;
-}
-
-.filters-block__loading {
-  margin-bottom: 12px;
-}
-
+.territory-row,
 .filters-row {
   display: flex;
-  flex-direction: row;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 24px;
+  gap: var(--field-gap);
 }
 
-.filter-field--level3 {
-  min-width: 220px;
-  width: 30%;
-  flex: 1 1 240px;
+.territory-field {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
+/* Same width as one territory column, so both rows share the grid. */
 .filter-field--theme {
-  width: 25%;
+  flex: 0 1 calc((100% - 2 * var(--field-gap)) / 3);
   min-width: 240px;
-  flex: 1 1 260px;
-  max-width: 462px;
 }
 
 .filter-actions {
@@ -345,30 +326,36 @@ watch(themeId, () => emitSelection())
   align-items: flex-end;
   gap: 16px;
   min-width: 200px;
-  padding-bottom: 2px;
 }
 
+.filter-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+}
+
+/* Fixed height: showing/hiding loading or errors must not shift the fields. */
 .status-msg {
-  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
   font-size: 14px;
-  color: #707070;
+  line-height: 20px;
+  color: var(--dsp-text-muted);
 }
 
 .status-msg--error {
-  color: #b9382e;
+  color: var(--dsp-error);
 }
 
 @media screen and (max-width: 950px) {
-  .hierarchy-select-field {
-    max-width: none;
-  }
-
-  .filter-field--level3,
+  .territory-field,
   .filter-field--theme {
-    width: 100%;
     min-width: 100%;
     flex: 1 1 100%;
-    max-width: none;
   }
 }
 </style>

@@ -74,8 +74,12 @@ describe('DownloadsFilterPanel', () => {
     expect(wrapper.find('#download-level2').exists()).toBe(true)
     expect(wrapper.find('#download-level3').exists()).toBe(true)
     expect(wrapper.find('#download-theme').exists()).toBe(true)
-    expect(wrapper.text()).toContain('Filter by')
-    expect(wrapper.text()).toContain('Select the level 1 you want to access for Downloads')
+    expect(wrapper.find('h2').text()).toBe('Download public data')
+    expect(wrapper.find('label[for="download-level1"]').text()).toBe('Level 1')
+    expect(wrapper.find('label[for="download-level2"]').text()).toBe('Level 2')
+    expect(wrapper.find('label[for="download-level3"]').text()).toBe('Level 3')
+    expect(wrapper.find('label[for="download-theme"]').text()).toBe('Theme')
+    expect(wrapper.find('legend').exists()).toBe(false)
 
     await selectSearchableOption(wrapper, 'download-level1', '3')
 
@@ -172,6 +176,58 @@ describe('DownloadsFilterPanel', () => {
       level3: 'CITY001',
       theme: '',
     })
+  })
+
+  it('should keep clear visible and reset every field without searching', async () => {
+    const wrapper = mount(DownloadsFilterPanel, {
+      props: {
+        themeOptions: [{ value: 'theme_alpha', label: 'Theme Alpha' }],
+      },
+    })
+    await flushPromises()
+
+    const clearButton = () =>
+      wrapper.findAll('button').find((button) => button.text().includes('Clear'))!
+
+    expect(clearButton().attributes('disabled')).toBeDefined()
+
+    await selectLevel1AndLevel2(wrapper)
+    await selectSearchableOption(wrapper, 'download-level3', 'CITY001')
+    await selectSearchableOption(wrapper, 'download-theme', 'theme_alpha')
+
+    expect(clearButton().attributes('disabled')).toBeUndefined()
+
+    await clearButton().trigger('click')
+    await flushPromises()
+
+    expect(wrapper.emitted('clear')).toBeTruthy()
+    expect(wrapper.emitted('search')).toBeFalsy()
+
+    const selectionChanges = wrapper.emitted('selection-change') ?? []
+    expect(selectionChanges.at(-1)?.[0]).toMatchObject({
+      level1: '',
+      level2: '',
+      level3: '',
+      theme: '',
+    })
+    expect(wrapper.find('#download-level2').attributes('disabled')).toBeDefined()
+    expect(clearButton().attributes('disabled')).toBeDefined()
+  })
+
+  it('should retry loading level1 after a failure', async () => {
+    vi.mocked(getTerritoryOptions).mockRejectedValueOnce(new Error('offline'))
+    const wrapper = mount(DownloadsFilterPanel)
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').text()).toBe('We could not load the search options.')
+    expect(wrapper.find('#download-level1').exists()).toBe(false)
+
+    const retry = wrapper.findAll('button').find((button) => button.text() === 'Try again')
+    await retry!.trigger('click')
+    await flushPromises()
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    expect(wrapper.find('#download-level1').exists()).toBe(true)
   })
 
   it('should render all level1 options returned by the API', async () => {

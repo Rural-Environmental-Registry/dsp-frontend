@@ -26,6 +26,10 @@
 @layer base {
   :root {
     --dsp-green: #42916e;
+    /* Green for text and buttons: 4.5:1+ contrast with white (WCAG AA). */
+    --dsp-green-strong: #2f6f52;
+    --dsp-text-muted: #595959;
+    --dsp-error: #b9382e;
     --dsp-blue: #1351b4;
     --dsp-navy: #071d41;
     --dsp-cream: #f9f2d2;
@@ -44,15 +48,15 @@
   }
 
   .br-button.primary {
-    background-color: #42916e !important;
-    border-color: #42916e !important;
+    background-color: var(--dsp-green-strong) !important;
+    border-color: var(--dsp-green-strong) !important;
   }
 
   .br-button.secondary,
   .br-button.inverted {
     background-color: #ffffff !important;
-    color: #42916e !important;
-    border: 1px solid #42916e !important;
+    color: var(--dsp-green-strong) !important;
+    border: 1px solid var(--dsp-green-strong) !important;
   }
 
   .br-button:disabled {
